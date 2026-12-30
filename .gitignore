@@ -1,0 +1,5 @@
+# Cloudflare Workers (ded-v6) deploy files: not part of the GitHub Pages site
+wrangler.jsonc
+.assetsignore
+.wrangler/
+.DS_Store

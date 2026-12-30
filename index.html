@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Generative Energy-Based Models via Attractor Modeling</title>
+  <meta name="description"
+        content="Attractor Modeling (AM): training a time-independent energy-based model by matching its own finite-step Langevin sampler to the data across multiple sampling horizons, so that the data distribution becomes an attractor.">
+  <meta name="keywords" content="AM, Attractor Modeling, energy-based models, EBM, Langevin dynamics, distribution matching, drifting, generative modeling, ImageNet">
+  <meta name="theme-color" content="#ffffff">
+
+  <meta property="og:title" content="Generative Energy-Based Models via Attractor Modeling">
+  <meta property="og:description" content="AM trains a single time-independent energy by matching its own Langevin sampler to the data, reaching 1.59 FID on ImageNet 256×256.">
+  <meta property="og:image" content="static/images/teaser.png?v=tex2">
+
+  <script>document.documentElement.classList.add('js');</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <link rel="stylesheet" href="./static/css/style.css?v=why4">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230a0f17'/><ellipse cx='16' cy='16' rx='11.5' ry='8.5' fill='none' stroke='%2396e2d2' stroke-opacity='.55' stroke-width='1.4'/><ellipse cx='16' cy='16' rx='6.5' ry='4.6' fill='none' stroke='%2396e2d2' stroke-width='1.4'/><circle cx='16' cy='16' r='1.9' fill='%23ff9a52'/></svg>">
+
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script defer src="./static/js/hero-data.js"></script>
+  <script defer src="./static/js/hero.js"></script>
+  <script defer src="./static/js/index.js"></script>
+</head>
+<body>
+<a class="skip" href="#overview">Skip to content</a>
+
+<header class="masthead" id="top">
+  <div class="wrap mast">
+    <div class="mast-text">
+      <h1>Generative Energy-Based Models via Attractor Modeling</h1>
+      <p class="authors">William Gao, Yilun Du</p>
+      <!-- Venue line (add once known): <p class="venue">Under review at ...</p> -->
+      <p class="mast-lede">One time-independent energy, trained by matching its own Langevin sampler to the data. No noise
+        schedule, no interpolation path, no time conditioning.</p>
+      <div class="mast-links">
+        <a href="./static/paper.pdf" class="btn" target="_blank" rel="noopener">
+          View paper
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/></svg>
+        </a>
+        <!-- arXiv link (add after review): <a href="https://arxiv.org/abs/XXXX.XXXXX" class="btn" target="_blank" rel="noopener">arXiv</a> -->
+        <a href="https://github.com/wgao9719/distributional-energy-learning" class="btn" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.08.63-1.33-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg>
+          GitHub
+        </a>
+        <a href="#cite" class="btn">BibTeX</a>
+      </div>
+    </div>
+    <!-- hero.js runs the paper's toy sampler live on the energy learned in the three-mode AM run (the same run as the
+         interactive terrain below): contours of E at training steps 0 to 400, then chains descending the trained energy.
+         data-theme picks its colours ("light" or "dark"). -->
+    <figure class="live">
+      <div class="live-panel" id="hero-panel" data-theme="light">
+        <canvas id="hero-canvas" aria-hidden="true"></canvas>
+        <button type="button" class="replay" id="hero-replay" hidden>Replay training</button>
+      </div>
+      <figcaption class="live-cap">
+        <span class="live-step">training step <b id="hero-step">400</b></span>
+        <span class="readout-legend"><span class="key key-chain"></span>chains <span class="key key-data"></span>data</span>
+        <span class="hero-hint" id="hero-hint">click to drop your own</span>
+      </figcaption>
+    </figure>
+  </div>
+</header>
+
+<main>
+
+  <section class="section" id="overview">
+    <div class="wrap">
+      <div class="split reveal">
+        <div class="split-side">
+          <p class="eyebrow"><span>01</span> Overview</p>
+          <h2>The sampler is the generator</h2>
+          <p class="tldr">AM trains an energy-based model by matching the samples its own Langevin sampler produces to the
+            data, at several sampling horizons, and pushing that correction back along each sampling path.</p>
+        </div>
+        <div class="split-main">
+          <p class="abstract"><span class="lead">Abstract.</span> Modern image generators using diffusion or flow-matching
+            learn a transport map to transform noise into data. Energy-based models (EBMs) offer an alternative approach to
+            generative modeling, directly learning a scalar energy function that defines a probability density. However,
+            standard contrastive training of EBMs requires expensive equilibrium sampling and can be unstable. We propose
+            <strong>Attractor Modeling (AM)</strong>, a new formulation to train EBMs through distribution matching. Each
+            iteration, AM samples from the model and uses a distributional objective to reshape the energy along its sampling
+            trajectories. By matching distributions across multiple sampling horizons, AM develops fast sampling at short
+            horizons while forming attractor basins at longer horizons. This recovers an explicit, time-independent energy
+            landscape from scratch, with the data distribution as an attractor, without equilibrium MCMC, a prescribed
+            transport path, or score and velocity regression. Our approach achieves state-of-the-art generation for EBMs,
+            with 1.59 FID on ImageNet 256&times;256, while improving capabilities for compositional generation and sample
+            scoring. Additionally, we demonstrate exceptional data and parameter efficiency, training 8M and 33M parameter
+            EBMs with 3.54 and 2.81 FID respectively, outperforming generative models an order of magnitude larger.</p>
+        </div>
+      </div>
+
+      <figure class="card fig fig-flush reveal">
+        <!-- Drawn in TeX: ../figures-tex/teaser.tex (the poster, the finished figure) and teaser_frames.tex (the video,
+             one TeX page per frame); rebuild both with ../figures-tex/build.sh teaser. Images from the ICML teaser. -->
+        <video id="teaser-video" autoplay muted loop playsinline preload="auto" width="1018" height="261"
+               poster="./static/images/teaser.png?v=tex2"
+               aria-label="Animation. Left: three ImageNet chains (a macaw, a butterfly, a blue bird) going from noise at step 0 to clean images at steps 2, 4 and 32. Right: a 1D energy curve with three chains each descending into its own basin.">
+          <source src="./static/videos/teaser.mp4?v=tex2" type="video/mp4">
+          <img src="./static/images/teaser.png?v=tex2"
+               alt="Left: three ImageNet chains (a macaw, a butterfly, a blue bird) going from noise at step 0 to clean images at steps 2, 4 and 32. Right: a 1D energy curve with three chains each descending into its own basin.">
+        </video>
+      </figure>
+      <p class="cap numbered reveal"><b>AM samples by descending a single learned energy.</b> Left: ImageNet 256&times;256 samples
+        after 2, 4 and 32 Langevin steps. Right: the same chains as a 1D schematic, each descending into its own basin of
+        \(E_\theta\).</p>
+    </div>
+  </section>
+
+  <section class="section" id="why">
+    <div class="wrap">
+      <div class="rail reveal">
+        <div class="head">
+          <p class="eyebrow"><span>02</span> Motivation</p>
+          <h2>Why learn an energy?</h2>
+        </div>
+        <div class="rail-main">
+          <p class="prose">What if the same model that generates an image could also tell you how well it fits the data,
+            combine independently learned concepts, and refine its predictions with more computation?</p>
+          <p class="prose">An energy-based model (EBM) gets all three from one function. It gives every image a single
+            number, \(E_\theta(x)\), that is low for likely images and high for unlikely ones. Generation becomes a search
+            for low-energy regions. Composition becomes addition. Scoring becomes a function evaluation.</p>
+          <p class="prose">The catch is training. To learn an energy, you need samples from the very distribution you are
+            trying to learn, which means running MCMC chains on the current energy until they mix, at every update. Long
+            chains make training slow. Short chains never mix, so their samples, and the updates built on them, are
+            biased.</p>
+          <p class="prose">Attractor Modeling (AM) trains EBMs without waiting for chains to mix, making them competitive with
+            modern image generators while keeping the flexibility of an explicit energy landscape.</p>
+        </div>
+      </div>
+
+      <ul class="why reveal" aria-label="What AM gives you">
+        <li><a href="#ood"><span class="why-t">Sample scoring</span>
+          <span class="why-d">Evaluate the energy on any image. The same model that generates also flags
+            out-of-distribution inputs, with no separate detector and no label needed.</span></a></li>
+        <li><a href="#compose"><span class="why-t">Compositional generation</span>
+          <span class="why-d">Add the energy for &ldquo;golden retriever&rdquo; to the energy for &ldquo;seashore&rdquo;
+            and sample the sum: a retriever on the beach, with no retraining.</span></a></li>
+        <li><a href="#stationarity"><span class="why-t">Refine with more compute</span>
+          <span class="why-d">The gradient vanishes once a sample settles, so each sample can stop when it is done,
+            matching fixed-step FID with up to 29% fewer steps. More steps with a Metropolis&ndash;Hastings correction
+            improve FID slightly.</span></a></li>
+        <li><a href="#results"><span class="why-t">Small models, fewer training images</span>
+          <span class="why-d">One energy network is reused at every sampling step, adding depth without adding parameters, so
+            even an 8M-parameter model generates competitive ImageNet samples. With pretrained representations, training on
+            10% of ImageNet nearly matches full-data FID early in training.</span></a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="method">
+    <div class="wrap">
+      <div class="rail reveal">
+        <div class="head">
+          <p class="eyebrow"><span>03</span> Method</p>
+          <h2>Train the energy through its own sampler</h2>
+        </div>
+        <div class="rail-main">
+          <p class="prose">An EBM represents a distribution through a scalar energy,
+            \(p_\theta(x) \propto \exp(-E_\theta(x)/T)\), and samples it with Langevin dynamics. AM treats this finite-step
+            sampler as the generator: each iteration it runs \(N\) Langevin steps, compares the samples with real data using a
+            distribution matching objective, and updates the energy along the sampling paths.</p>
+          <div class="eq">
+            <p class="eq-label">Langevin sampling, the same chain in training and at test time</p>
+            \[ x_{k+1} = x_k - s_k \nabla_x E_\theta(x_k, c) + \sqrt{2 s_k T}\, \epsilon_k, \qquad \epsilon_k \sim \mathcal{N}(0, I) \]
+          </div>
+        </div>
+      </div>
+
+      <figure class="card loop reveal" id="loop">
+        <!-- The training loop, live. The 3D viewer (static/energy_terrain.html, built from DED/energy_terrain_web and
+             restyled for this page) replays one real AM run on a 2D toy, one cycle per checkpoint. -->
+        <iframe class="terrain-frame" id="energy-terrain" src="./static/energy_terrain.html?v=loop2"
+                title="AM training loop on a 2D toy (interactive 3D)" loading="lazy"></iframe>
+        <figcaption class="cap numbered"><b>The training loop on one real AM run</b>, a 2D three-mode mixture from step 0 to
+          400. Each cycle, Langevin chains (orange) sample the frozen energy, the drift (red) is read off their endpoints and
+          applied back along each chain, and the energy moves to the next checkpoint, lowered (blue) or raised (sand).</figcaption>
+      </figure>
+
+      <div class="beside">
+        <div class="reveal">
+          <h3 class="sub-h">Matching the sampler's output to the data</h3>
+          <p class="prose">AM uses the attraction&ndash;repulsion drift of Drifting models (Deng et al., 2026), computed in
+            the feature space of a frozen encoder \(\phi\) between real data \(p\) and the \(N\)-step sampler distribution
+            \(q_\theta^N\). The field vanishes exactly when the two match, so there is no target energy, score or velocity
+            to regress:</p>
+          <div class="eq">
+            <p class="eq-label">Drift field and distribution matching loss</p>
+            \[ \mathbf{V}_{p,q}(y) = \mathbb{E}_{y^+ \sim p,\; y^- \sim q}\big[\,\tilde k(y, y^+)\,\tilde k(y, y^-)\,(y^+ - y^-)\,\big] \]
+            \[ \mathcal{L}_N(\theta) = \mathbb{E}\Big\|\,\phi(X_N) - \operatorname{sg}\big[\phi(X_N) + \mathbf{V}_{\phi_\# p,\, \phi_\# q_\theta^N}(\phi(X_N))\big]\Big\|_2^2 \]
+          </div>
+
+          <h3 class="sub-h">Multi-horizon matching</h3>
+          <p class="prose">Matching at a single horizon only constrains where chains are at step \(N\). AM samples the
+            horizon each iteration, \(\mathcal{L}(\theta) = \mathbb{E}_{N \sim \rho}[\mathcal{L}_N(\theta)]\) with
+            \(\rho(N) \propto 1/N\) over \(N \in \{8, \dots, 96\}\): short horizons steepen the energy toward the data for
+            fast sampling, and long horizons carve stable basins around it.</p>
+        </div>
+
+        <!-- The paper's Algorithm 1 (sections/04_method.tex), without its equation references. -->
+        <figure class="card alg reveal" aria-labelledby="alg-title">
+          <p class="alg-head" id="alg-title"><span>Alg. 1</span> AM training and sampling</p>
+          <div class="alg-part">
+            <p class="alg-title">Training</p>
+            <p class="alg-req"><b>Require</b> energy \(E_\theta\), EMA \(\bar\theta\), frozen encoder \(\phi\), noise prior
+              \(\pi_0\), step sizes \(\{s_k\}\), horizons \(\mathcal{N}\)</p>
+            <ol>
+              <li><span><i>Batch:</i> Sample initial states \(X_0 \sim \pi_0\), real data \(Y_c, Y_u\), and guidance
+                \(w\)</span></li>
+              <li><span><i>Rollout:</i> Sample \(N \in \mathcal{N}\) (\(\rho \propto 1/N\)), run \(N\) Langevin steps with
+                \(E_\theta\)</span></li>
+              <li><span><i>Match:</i> Compute \(\phi\)-space distribution matching loss \(\mathcal{L}_N\) on generated and
+                data</span></li>
+              <li><span><i>Energy update:</i> Estimate \(\hat g_{\mathrm{path}}\) with direct path update and calibration
+                loss</span></li>
+              <li><span><i>Step:</i> Update \(\theta\) with Adam or AdamW and update the EMA \(\bar\theta\)</span></li>
+            </ol>
+          </div>
+          <div class="alg-part">
+            <p class="alg-title">Langevin sampling</p>
+            <p class="alg-req"><b>Require</b> EMA energy \(E_{\bar\theta}\), base \(\pi_0\), class \(c\), guidance \(w\),
+              steps \(N\), schedule \(\{s_k\}\), temperature \(T\)</p>
+            <ol>
+              <li><span>Sample initial noise \(x_0 \sim \pi_0\)</span></li>
+              <li><span><b>for</b> \(k = 0, \dots, N-1\) <b>do</b></span></li>
+              <li class="in"><span>\(g_k \leftarrow \mathrm{clip}(\nabla_x E_{\bar\theta}(x_k, c, w))\)</span></li>
+              <li class="in"><span>Sample \(\xi_k \sim \mathcal{N}(0, I)\)</span></li>
+              <li class="in"><span>\(x_{k+1} \leftarrow x_k - s_k g_k + \sqrt{2 s_k T}\,\xi_k\)</span></li>
+              <li><span><b>end for</b></span></li>
+              <li><span><b>return</b> \(x_N\)</span></li>
+            </ol>
+          </div>
+        </figure>
+      </div>
+      <figure class="card fig reveal">
+        <!-- Drawn in TeX from the paper's toy (../figures-tex/prep/multihorizon.py, a port of its script):
+             ../figures-tex/multihorizon.tex (rebuild with ../figures-tex/build.sh). -->
+        <a href="./static/images/multihorizon.png?v=tex4" target="_blank" rel="noopener">
+          <img src="./static/images/multihorizon.png?v=tex4" loading="lazy" width="1006" height="228"
+               alt="Four 2D panels. 1: on a ramp energy, chains stopped at 16 steps fall short of the data, while the same chains run to 96 steps slide past it. 2: the energy change from the 16-step drift lowers E between the chains and the data and raises it behind them. 3: the 96-step drift points back, lowering E along the chains and raising it beyond the data. 4: after training with both horizons the energy has a basin at the data, and the same chains rerun on it land in the basin; arrows show the old endpoints moving into it.">
+        </a>
+      </figure>
+      <p class="cap numbered reveal"><b>Multi-horizon update.</b> Short horizons steepen \(E_\theta\) toward the data, long
+        horizons overshoot it and raise the far wall, and together they form a basin at the data.</p>
+
+      <div class="center-col reveal">
+        <h3 class="sub-h">Direct path update</h3>
+        <p class="prose">Instead of backpropagating through every Langevin step, AM applies the terminal gradient
+          \(a = \partial\mathcal{L}_N/\partial X_N\) directly at each visited state. This keeps the same fixed points, and
+          memory does not grow with \(N\):</p>
+        <div class="eq">
+          <p class="eq-label">Direct path update</p>
+          \[ \nabla_\theta \mathcal{L}_N \approx -\sum_{k&lt;N} s_k\, \nabla_\theta\big[\, a^\top g\big(\nabla_x E_\theta(x_k, c)\big) \big] \]
+        </div>
+      </div>
+
+      <!-- The paper's Analysis (sections/04.5_analysis.tex): Proposition 1, then stationarity to energy recovery. -->
+      <div class="center-col reveal">
+        <h3 class="sub-h" id="stationarity">Stationarity and energy recovery</h3>
+        <p class="prose">Matching at two horizons \(N\) and \(N+d\), both past the end of the step-size schedule where every
+          step uses the same Langevin kernel \(\mathcal{K}_\theta\), makes the data distribution stationary under continued
+          sampling. If the two are within \(\varepsilon_N\) and \(\varepsilon_{N+d}\) of the data in total variation, then
+          \(d\) more steps from the data move it by at most their sum, and the error grows at most linearly with further
+          sampling (Proposition 1 in the paper):</p>
+        <div class="eq">
+          <p class="eq-label">Multi-horizon stationarity</p>
+          \[ \mathrm{TV}\big(p_{\mathrm{data}}\mathcal{K}_\theta^d,\; p_{\mathrm{data}}\big) \le \varepsilon_N + \varepsilon_{N+d} \]
+        </div>
+        <p class="prose">Stationarity alone does not identify an energy: many non-conservative vector fields preserve
+          \(p_{\mathrm{data}}\). AM's sampler follows the conservative field \(-\nabla_x E_\theta\) of one scalar landscape,
+          and in ideal continuous time the only such energy is \(E_\theta = -T \log p_{\mathrm{data}} + C\). With finite step
+          sizes and gradient clipping, the sampler's stationary distribution can deviate slightly from this Boltzmann density,
+          so rather than recovering it exactly, AM shapes an energy whose Boltzmann density matches where its sampler
+          settles.</p>
+      </div>
+      <figure class="card fig reveal">
+        <!-- Drawn in TeX from the paper's own figure script, ported by ../figures-tex/prep/concept_2d.py:
+             ../figures-tex/concept_2d.tex (rebuild with ../figures-tex/build.sh). -->
+        <a href="./static/images/concept_2d.png?v=tex3" target="_blank" rel="noopener">
+          <img src="./static/images/concept_2d.png?v=tex3" loading="lazy" width="1006" height="172"
+               alt="Five 2D panels over two data points, each with arrows of its field over level lines of its potential. Flow matching at t = 0.1, 0.35 and 0.9: one basin between the points splits into two; the field changes with time. Equilibrium Matching: one time-invariant field, gradient-descent samples from noise, and dashed noise-to-data interpolants where training fits it. AM: one energy with chains from one training batch, red drift arrows on the chains still away from the data, and longer chains that keep moving inside a basin, shown in a zoomed inset">
+        </a>
+      </figure>
+      <p class="cap numbered reveal"><b>Transport versus energy.</b> Left: flow matching learns a velocity field that changes
+        with time. Middle: Equilibrium Matching learns one time-invariant field, fit only on straight noise-to-data
+        interpolants. Right: AM learns one energy on its own sampler chains, which keep moving inside the basins at the
+        data.</p>
+    </div>
+  </section>
+
+  <section class="section" id="results">
+    <div class="wrap">
+      <div class="rail reveal">
+        <div class="head">
+          <p class="eyebrow"><span>04</span> Results</p>
+          <h2>Image generation from 8M to 460M parameters</h2>
+        </div>
+        <div class="rail-main">
+          <p class="prose">We train class-conditional DiT-style energies in the latent space of a frozen VAE. On ImageNet
+            256&times;256, AM reaches FID 3.54, 2.81, 1.76 and 1.59 at the Ti/2, S/2, B/2 and L/2 sizes, to our knowledge
+            the strongest EBM results, and the 8M and 33M models are the strongest image generators we know of at their
+            scale. On CIFAR-10 it reaches 3.20 FID in 32 steps, far fewer than prior EBMs. Drifting's numbers use a larger
+            training budget; at matched training epochs, AM improves on it by 0.49&ndash;0.95 FID at the Ti/2, S/2 and B/2
+            sizes, at a higher sampling cost.</p>
+        </div>
+      </div>
+
+      <!-- Model-size picker: the values are the AM rows of the ImageNet and OOD tables below, which it also highlights. -->
+      <div class="card picker reveal" id="picker">
+        <div class="picker-head">
+          <p class="picker-title">AM by model size</p>
+          <div class="seg" role="group" aria-label="AM model size">
+            <button type="button" data-size="ti" data-params="8M" data-fid="3.54" data-auroc=".657" aria-pressed="false">Ti/2</button>
+            <button type="button" data-size="s" data-params="33M" data-fid="2.81" data-auroc=".700" aria-pressed="false">S/2</button>
+            <button type="button" data-size="b" data-params="130.5M" data-fid="1.76" data-auroc=".776" aria-pressed="false">B/2</button>
+            <button type="button" data-size="l" data-params="459.8M" data-fid="1.59" data-auroc=".807" aria-pressed="true">L/2</button>
+          </div>
+        </div>
+        <div class="tiles" aria-live="polite">
+          <div class="tile"><div class="tile-label">Parameters</div><div class="tile-value" id="pk-params">459.8M</div></div>
+          <div class="tile"><div class="tile-label">ImageNet 256 FID-50K</div><div class="tile-value" id="pk-fid">1.59</div></div>
+          <div class="tile"><div class="tile-label">Network evaluations per sample</div><div class="tile-value">64</div></div>
+          <div class="tile"><div class="tile-label">Mean OOD AUROC</div><div class="tile-value" id="pk-auroc">.807</div></div>
+        </div>
+      </div>
+
+      <div class="card table-card reveal">
+        <div class="table-wrap">
+          <table class="results">
+            <thead>
+              <tr><th>Method</th><th>Params</th><th>NFE</th><th>FID&darr;</th><th>IS&uarr;</th></tr>
+            </thead>
+            <tbody>
+              <tr class="group"><td colspan="5">Diffusion / flow</td></tr>
+              <tr><td>ADM</td><td>554M</td><td>250</td><td>10.94</td><td>101.0</td></tr>
+              <tr><td>LDM-4</td><td>400M</td><td>250&times;2</td><td>3.60</td><td>247.7</td></tr>
+              <tr><td>DiT-XL/2</td><td>675M</td><td>250&times;2</td><td>2.27</td><td>278.2</td></tr>
+              <tr><td>SiT-XL/2</td><td>675M</td><td>250&times;2</td><td>2.06</td><td>270.3</td></tr>
+              <tr><td>SiT-XL/2 + REPA</td><td>675M</td><td>250&times;2</td><td>1.42</td><td>305.7</td></tr>
+              <tr><td>EqM-XL/2</td><td>675M</td><td>250&times;2</td><td>1.90</td><td>275.7</td></tr>
+              <tr class="group"><td colspan="5">One-step (drifting)</td></tr>
+              <tr><td>Drifting B/2</td><td>133M</td><td>1</td><td>1.75</td><td>263.2</td></tr>
+              <tr><td>Drifting L/2</td><td>463M</td><td>1</td><td>1.54</td><td>258.9</td></tr>
+              <tr class="group"><td colspan="5">Energy-based</td></tr>
+              <tr><td>TEM-L/2</td><td>415M</td><td>60</td><td>4.74</td><td>&ndash;</td></tr>
+              <tr><td>TEM-XL/2</td><td>609M</td><td>60</td><td>3.82</td><td>176.2</td></tr>
+              <tr class="ours" data-size="ti"><td>AM-Ti/2</td><td>8M</td><td>64</td><td>3.54</td><td>253.8</td></tr>
+              <tr class="ours" data-size="s"><td>AM-S/2</td><td>33M</td><td>64</td><td>2.81</td><td>271.9</td></tr>
+              <tr class="ours" data-size="b"><td>AM-B/2</td><td>130.5M</td><td>64</td><td>1.76</td><td>289.7</td></tr>
+              <tr class="ours sel" data-size="l"><td>AM-L/2</td><td>459.8M</td><td>64</td><td>1.59</td><td>301.2</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="cap table reveal"><b class="tlabel">ImageNet 256&times;256, class-conditional.</b> FID-50K and Inception Score. NFE
+        counts network evaluations per sample (&times;2: a conditional and an unconditional pass per step). AM takes the
+        guidance scale as an input to the energy, so guidance adds no evaluations. Baselines are as reported.</p>
+
+      <div class="cols">
+        <div class="reveal">
+          <div class="card table-card">
+            <div class="table-wrap">
+              <table class="results">
+                <thead>
+                  <tr><th>Method</th><th>NFE</th><th>FID&darr;</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>JEM</td><td>&ndash;</td><td>38.4</td></tr>
+                  <tr><td>Improved CD</td><td>&ndash;</td><td>25.1</td></tr>
+                  <tr><td>DRL</td><td>180</td><td>9.58</td></tr>
+                  <tr><td>CLEL-large</td><td>1200</td><td>8.61</td></tr>
+                  <tr><td>CDRL-large</td><td>&ndash;</td><td>3.68</td></tr>
+                  <tr><td>Energy Matching</td><td>325</td><td>3.34</td></tr>
+                  <tr class="ours"><td>AM</td><td>32</td><td>3.20</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <p class="cap table"><b class="tlabel">CIFAR-10</b>, energy-based models.</p>
+        </div>
+        <div class="reveal">
+          <figure class="card fig">
+            <!-- Drawn in TeX: ../figures-tex/param_scaling.tex (rebuild with ../figures-tex/build.sh). -->
+            <a href="./static/images/param_scaling.svg" target="_blank" rel="noopener">
+              <img src="./static/images/param_scaling.svg" loading="lazy" width="414" height="350"
+                   alt="Log-scale plot of FID-50K without guidance against backbone size from Ti (8.4M) to XL (675M). AM is lowest at every size it was trained at, from about 8.7 at Ti to about 3.1 at L, while DiT, SiT, EqM, SiT+REPA, SiT+REG, SiT+RAD and LightningDiT stay above it.">
+            </a>
+          </figure>
+          <p class="cap numbered"><b>FID without guidance across model sizes</b> on ImageNet 256&times;256, after 80 epochs.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="ebm">
+    <div class="wrap">
+      <div class="head reveal">
+        <p class="eyebrow"><span>05</span> Energy-based model properties</p>
+        <h2>Energies compose and score inputs</h2>
+      </div>
+
+      <div class="center-col reveal">
+        <h3 class="sub-h" id="compose">Composing concepts by adding energies</h3>
+        <p class="prose">Because AM learns an energy, conditions combine by adding energies: Langevin dynamics on
+          \(\sum_j E_\theta(x, c_j)\) targets \(\prod_j p_\theta(x \mid c_j)\), with no extra training. On CLEVR, adding
+          position energies places an object at every target position more often than prior methods, for one to three
+          objects.</p>
+      </div>
+
+      <!-- The two compositions side by side; at half width the low-resolution ImageNet tiles are shown smaller. -->
+      <div class="cols even compose-row">
+        <div class="reveal">
+          <!-- Tiles cropped from static/images/composition.jpg (object, scene and sum rows). index.js swaps the pair. -->
+          <div class="card composer" id="composer">
+            <div class="chips" role="group" aria-label="Object and scene pair">
+              <button type="button" data-k="retriever" data-o="golden retriever" data-s="seashore" aria-pressed="true">retriever + seashore</button>
+              <button type="button" data-k="bear" data-o="brown bear" data-s="lakeside" aria-pressed="false">bear + lakeside</button>
+              <button type="button" data-k="bison" data-o="bison" data-s="geyser" aria-pressed="false">bison + geyser</button>
+              <button type="button" data-k="loggerhead" data-o="loggerhead" data-s="sandbar" aria-pressed="false">loggerhead + sandbar</button>
+              <button type="button" data-k="locomotive" data-o="steam locomotive" data-s="alp" aria-pressed="false">locomotive + alp</button>
+              <button type="button" data-k="beacon" data-o="beacon" data-s="cliff" aria-pressed="false">beacon + cliff</button>
+            </div>
+            <div class="compose-eq">
+              <figure>
+                <img id="cz-object" src="./static/images/compose/retriever-object.jpg" width="266" height="266" loading="lazy" alt="Sample from the golden retriever energy">
+                <figcaption><i>E</i><sub>&theta;</sub>(<i>x</i>, <span id="cz-o">golden retriever</span>)</figcaption>
+              </figure>
+              <span class="op" aria-hidden="true">+</span>
+              <figure>
+                <img id="cz-scene" src="./static/images/compose/retriever-scene.jpg" width="266" height="266" loading="lazy" alt="Sample from the seashore energy">
+                <figcaption><i>E</i><sub>&theta;</sub>(<i>x</i>, <span id="cz-s">seashore</span>)</figcaption>
+              </figure>
+              <span class="op" aria-hidden="true">=</span>
+              <figure class="sum">
+                <img id="cz-sum" src="./static/images/compose/retriever-sum.jpg" width="266" height="266" loading="lazy" alt="Sample from the summed energy: a golden retriever at the seashore">
+                <figcaption>sum of both energies</figcaption>
+              </figure>
+            </div>
+          </div>
+          <p class="cap numbered"><b>Adding class energies.</b> Samples from an object energy, a scene energy, and their sum, which
+            places the object in the scene. All six pairs are in the <a href="./static/images/composition.jpg" target="_blank" rel="noopener">full figure</a>.</p>
+        </div>
+        <div class="reveal">
+          <figure class="card fig">
+            <a href="./static/images/clevr_compose.jpg" target="_blank" rel="noopener">
+              <img src="./static/images/clevr_compose.jpg" loading="lazy" width="1300" height="712"
+                   alt="Two rows of CLEVR renders. From left to right, each column adds one more position energy (1, 2, 3 and 4 objects), and rings mark the target positions; existing objects stay in place as new ones appear.">
+            </a>
+          </figure>
+          <p class="cap numbered"><b>Composing object positions on CLEVR.</b> Each column adds one position energy; rings
+            mark the targets.</p>
+        </div>
+      </div>
+      <div class="reveal">
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table class="results">
+              <thead>
+                <tr><th>Method</th><th>1 obj.</th><th>2 obj.</th><th>3 obj.</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Composable Diffusion</td><td>86.4</td><td>59.2</td><td>31.4</td></tr>
+                <tr><td>EBM (Du et al.)</td><td>70.5</td><td>28.2</td><td>7.3</td></tr>
+                <tr><td>TEM-B<sup>&dagger;</sup></td><td>95.6</td><td>76.6</td><td>27.4</td></tr>
+                <tr class="ours"><td>AM</td><td class="best">98.2</td><td class="best">78.8</td><td class="best">49.5</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <p class="cap table"><b class="tlabel">CLEVR composition accuracy</b> (%). <sup>&dagger;</sup>Different training and
+          evaluation protocol.</p>
+      </div>
+
+      <div class="center-col reveal">
+        <h3 class="sub-h" id="ood">Out-of-distribution scoring</h3>
+        <p class="prose">The energy also scores inputs, through the free energy
+          \(F(x) = -\tau \log \sum_y e^{-E_\theta(x, y)/\tau}\), with no label needed. Detection improves with model size, and
+          AM-B/2 and L/2 outperform every baseline.</p>
+      </div>
+      <div class="cols">
+        <div class="reveal">
+          <div class="card table-card">
+            <div class="table-wrap">
+              <table class="results">
+                <thead>
+                  <tr><th>Method</th><th>iNat.</th><th>Textures</th><th>Places</th><th>SUN</th><th>Avg</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>DiT-XL/2</td><td>.777</td><td>.439</td><td>.669</td><td>.505</td><td>.598</td></tr>
+                  <tr><td>SiT-XL/2</td><td>.733</td><td>.426</td><td>.621</td><td>.513</td><td>.573</td></tr>
+                  <tr><td>SiT-XL/2 + REPA</td><td>.780</td><td>.438</td><td>.481</td><td>.500</td><td>.549</td></tr>
+                  <tr><td>EqM-XL/2<sup>&dagger;</sup></td><td>.801</td><td>.519</td><td>.554</td><td>.552</td><td>.607</td></tr>
+                  <tr><td>TEM-XL</td><td class="best">.904</td><td>.687</td><td>.636</td><td>.640</td><td>.717</td></tr>
+                  <tr class="ours" data-size="ti"><td>AM-Ti/2</td><td>.738</td><td>.459</td><td>.687</td><td>.743</td><td>.657</td></tr>
+                  <tr class="ours" data-size="s"><td>AM-S/2</td><td>.810</td><td>.540</td><td>.698</td><td>.754</td><td>.700</td></tr>
+                  <tr class="ours" data-size="b"><td>AM-B/2</td><td>.853</td><td>.639</td><td>.783</td><td>.827</td><td>.776</td></tr>
+                  <tr class="ours sel" data-size="l"><td>AM-L/2</td><td>.898</td><td class="best">.695</td><td class="best">.802</td><td class="best">.832</td><td class="best">.807</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <p class="cap table"><b class="tlabel">Out-of-distribution detection on ImageNet 256&times;256</b> (AUROC), per OOD
+            set and mean. <sup>&dagger;</sup>Released EqM checkpoint, with the energy integrated along its training path.</p>
+        </div>
+        <div class="reveal">
+          <figure class="card fig">
+            <!-- Drawn in TeX: ../figures-tex/ood_vs_fid.tex (rebuild with ../figures-tex/build.sh). -->
+            <a href="./static/images/ood_vs_fid.svg" target="_blank" rel="noopener">
+              <img src="./static/images/ood_vs_fid.svg" loading="lazy" width="414" height="310"
+                   alt="Scatter of mean OOD AUROC against FID-50K. The four AM sizes form a line from Ti/2 (FID 3.54, AUROC .657) to L/2 (FID 1.59, AUROC .807), above TEM-XL and well above EqM, DiT, SiT and SiT+REPA; at similar FID, AM-B/2 scores .17 higher than EqM-XL/2.">
+            </a>
+          </figure>
+          <p class="cap numbered"><b>FID against mean OOD AUROC.</b></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="cite">
+    <div class="wrap">
+      <div class="head reveal">
+        <p class="eyebrow"><span>06</span> Citation</p>
+        <h2>Cite this work</h2>
+      </div>
+      <div class="codeblock reveal">
+        <div class="codeblock-bar"><span>BibTeX</span><button class="copy" type="button" id="copy-bib">Copy</button></div>
+<pre class="bib" id="bib">@misc{gao2026attractor,
+  title  = {Generative Energy-Based Models via Attractor Modeling},
+  author = {Gao, William and Du, Yilun},
+  year   = {2026}
+}</pre>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <p>William Gao &middot; Yilun Du &middot; Harvard University &middot; 2026</p>
+    <p>The landscape at the top runs the paper's toy Langevin sampler on an energy learned by AM. Licensed under
+      <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+  </div>
+</footer>
+
+</body>
+</html>
