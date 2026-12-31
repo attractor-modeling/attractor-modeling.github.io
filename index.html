@@ -11,7 +11,8 @@
 
   <meta property="og:title" content="Generative Energy-Based Models via Attractor Modeling">
   <meta property="og:description" content="AM trains a single time-independent energy by matching its own Langevin sampler to the data, reaching 1.59 FID on ImageNet 256×256.">
-  <meta property="og:image" content="static/images/teaser.png?v=tex2">
+  <meta property="og:image" content="https://attractor-modeling.github.io/static/images/teaser.png?v=tex2">
+  <meta property="og:url" content="https://attractor-modeling.github.io/">
 
   <script>document.documentElement.classList.add('js');</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -45,7 +46,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/></svg>
         </a>
         <!-- arXiv link (add after review): <a href="https://arxiv.org/abs/XXXX.XXXXX" class="btn" target="_blank" rel="noopener">arXiv</a> -->
-        <a href="https://github.com/wgao9719/distributional-energy-learning" class="btn" target="_blank" rel="noopener">
+        <a href="https://github.com/wgao9719/attractor-modeling" class="btn" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.08.63-1.33-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg>
           GitHub
         </a>
@@ -81,21 +82,29 @@
             data, at several sampling horizons, and pushing that correction back along each sampling path.</p>
         </div>
         <div class="split-main">
-          <p class="abstract"><span class="lead">Abstract.</span> Modern image generators using diffusion or flow-matching
-            learn a transport map to transform noise into data. Energy-based models (EBMs) offer an alternative approach to
-            generative modeling, directly learning a scalar energy function that defines a probability density. However,
-            standard contrastive training of EBMs requires expensive equilibrium sampling and can be unstable. We propose
-            <strong>Attractor Modeling (AM)</strong>, a new formulation to train EBMs through distribution matching. Each
-            iteration, AM samples from the model and uses a distributional objective to reshape the energy along its sampling
-            trajectories. By matching distributions across multiple sampling horizons, AM develops fast sampling at short
-            horizons while forming attractor basins at longer horizons. This recovers an explicit, time-independent energy
-            landscape from scratch, with the data distribution as an attractor, without equilibrium MCMC, a prescribed
-            transport path, or score and velocity regression. Our approach achieves state-of-the-art generation for EBMs,
-            with 1.59 FID on ImageNet 256&times;256, while improving capabilities for compositional generation and sample
-            scoring. Additionally, we demonstrate exceptional data and parameter efficiency, training 8M and 33M parameter
-            EBMs with 3.54 and 2.81 FID respectively, outperforming generative models an order of magnitude larger.</p>
+          <p class="abstract"><span class="lead">Abstract.</span> Modern image generators using diffusion or flow matching
+            learn a transport map from noise to data. Energy-based models (EBMs) directly learn a scalar energy function that
+            defines a probability density. However, standard contrastive training of EBMs requires expensive equilibrium
+            sampling and can be unstable. We propose <strong>Attractor Modeling (AM)</strong>, a new formulation to train
+            EBMs through distribution matching. At each iteration, AM samples from the model and uses a distributional
+            objective to reshape the energy along its sampling trajectories. By matching distributions across multiple
+            sampling horizons, AM develops fast sampling at short horizons while forming attractor basins at longer horizons.
+            This yields a simple objective for learning a single energy landscape for image generation from noise. Our
+            approach achieves state-of-the-art generation for EBMs with 1.59 FID on ImageNet 256&times;256 and supports
+            compositional generation and sample scoring. We further demonstrate strong parameter and data efficiency, with
+            our 8M- and 33M-parameter EBMs achieving 3.54 and 2.81 FID, respectively, outperforming generative models an
+            order of magnitude larger.</p>
         </div>
       </div>
+
+      <figure class="card fig fig-flush reveal">
+        <!-- The paper's Figure 1 (icml/teaser.tex in the final refs): the same 12 tiles of the AM-L/2 contact sheet
+             (figures/all_classes_3col.jpg) in the same layout, cut by ../figures-tex/prep/samples_l2.py. -->
+        <img src="./static/images/samples_l2.jpg?v=final" width="2345" height="514"
+             alt="Twelve ImageNet samples from AM-L/2: a scarlet macaw and a red panda in large tiles at either end, and between them a golden retriever puppy, a blue bird, a monarch butterfly, a castle at night, a bald eagle, a coral reef, strawberries, a husky, daisies and hot-air balloons.">
+      </figure>
+      <p class="cap numbered reveal"><b>Selected ImageNet 256&times;256 samples from AM-L/2.</b> A single time-independent
+        energy network generates these images by guiding Langevin dynamics from noise. The model achieves 1.59 FID-50K.</p>
 
       <figure class="card fig fig-flush reveal">
         <!-- Drawn in TeX: ../figures-tex/teaser.tex (the poster, the finished figure) and teaser_frames.tex (the video,
@@ -108,9 +117,9 @@
                alt="Left: three ImageNet chains (a macaw, a butterfly, a blue bird) going from noise at step 0 to clean images at steps 2, 4 and 32. Right: a 1D energy curve with three chains each descending into its own basin.">
         </video>
       </figure>
-      <p class="cap numbered reveal"><b>AM samples by descending a single learned energy.</b> Left: ImageNet 256&times;256 samples
-        after 2, 4 and 32 Langevin steps. Right: the same chains as a 1D schematic, each descending into its own basin of
-        \(E_\theta\).</p>
+      <p class="cap numbered reveal"><b>Sampling on a learned, time-independent energy.</b> Left: class-conditional ImageNet
+        256&times;256 samples after 2, 4 and 32 Langevin steps. Right: the same chains as a 1D schematic. Each starts from
+        \(\pi_0\) and descends into a different basin of \(E_\theta\), where it approaches local equilibrium.</p>
     </div>
   </section>
 
@@ -150,7 +159,8 @@
         <li><a href="#results"><span class="why-t">Small models, fewer training images</span>
           <span class="why-d">One energy network is reused at every sampling step, adding depth without adding parameters, so
             even an 8M-parameter model generates competitive ImageNet samples. With pretrained representations, training on
-            10% of ImageNet nearly matches full-data FID early in training.</span></a></li>
+            10% of ImageNet gives nearly the same FID as the full dataset (4.09 vs 3.89 unguided, B/2 at 80 epochs); more
+            data mainly makes the energy generalize better.</span></a></li>
       </ul>
     </div>
   </section>
@@ -212,15 +222,13 @@
             <p class="alg-req"><b>Require</b> energy \(E_\theta\), EMA \(\bar\theta\), frozen encoder \(\phi\), noise prior
               \(\pi_0\), step sizes \(\{s_k\}\), horizons \(\mathcal{N}\)</p>
             <ol>
-              <li><span><i>Batch:</i> Sample initial states \(X_0 \sim \pi_0\), real data \(Y_c, Y_u\), and guidance
+              <li><span><i>Sample batch:</i> Sample initial states \(X_0 \sim \pi_0\), real data \(Y_c, Y_u\), and guidance
                 \(w\)</span></li>
-              <li><span><i>Rollout:</i> Sample \(N \in \mathcal{N}\) (\(\rho \propto 1/N\)), run \(N\) Langevin steps with
-                \(E_\theta\)</span></li>
-              <li><span><i>Match:</i> Compute \(\phi\)-space distribution matching loss \(\mathcal{L}_N\) on generated and
-                data</span></li>
+              <li><span><i>Rollout:</i> Sample \(N \in \mathcal{N}\), run \(N\) Langevin steps with \(E_\theta\)</span></li>
+              <li><span><i>Match:</i> Compare generated and real features with \(\mathcal{L}_N\)</span></li>
               <li><span><i>Energy update:</i> Estimate \(\hat g_{\mathrm{path}}\) with direct path update and calibration
                 loss</span></li>
-              <li><span><i>Step:</i> Update \(\theta\) with Adam or AdamW and update the EMA \(\bar\theta\)</span></li>
+              <li><span><i>Step:</i> Apply Adam or AdamW, then update \(\bar\theta\)</span></li>
             </ol>
           </div>
           <div class="alg-part">
@@ -257,7 +265,7 @@
           memory does not grow with \(N\):</p>
         <div class="eq">
           <p class="eq-label">Direct path update</p>
-          \[ \nabla_\theta \mathcal{L}_N \approx -\sum_{k&lt;N} s_k\, \nabla_\theta\big[\, a^\top g\big(\nabla_x E_\theta(x_k, c)\big) \big] \]
+          \[ \nabla_\theta \mathcal{L}_N \approx -\sum_{k&lt;N} s_k\, \nabla_\theta\big[\, a^\top \nabla_x E_\theta(x_k, c) \big] \]
         </div>
       </div>
 
@@ -307,8 +315,8 @@
             256&times;256, AM reaches FID 3.54, 2.81, 1.76 and 1.59 at the Ti/2, S/2, B/2 and L/2 sizes, to our knowledge
             the strongest EBM results, and the 8M and 33M models are the strongest image generators we know of at their
             scale. On CIFAR-10 it reaches 3.20 FID in 32 steps, far fewer than prior EBMs. Drifting's numbers use a larger
-            training budget; at matched training epochs, AM improves on it by 0.49&ndash;0.95 FID at the Ti/2, S/2 and B/2
-            sizes, at a higher sampling cost.</p>
+            training budget; at matched backbone sizes and training epochs, AM improves on it by 0.49&ndash;0.97 FID, at the
+            cost of more training compute per example.</p>
         </div>
       </div>
 
@@ -445,12 +453,12 @@
             </div>
           </div>
           <p class="cap numbered"><b>Adding class energies.</b> Samples from an object energy, a scene energy, and their sum, which
-            places the object in the scene. All six pairs are in the <a href="./static/images/composition.jpg" target="_blank" rel="noopener">full figure</a>.</p>
+            places the object in the scene. All six pairs are in the <a href="./static/images/composition.jpg?v=final" target="_blank" rel="noopener">full figure</a>.</p>
         </div>
         <div class="reveal">
           <figure class="card fig">
-            <a href="./static/images/clevr_compose.jpg" target="_blank" rel="noopener">
-              <img src="./static/images/clevr_compose.jpg" loading="lazy" width="1300" height="712"
+            <a href="./static/images/clevr_compose.jpg?v=final" target="_blank" rel="noopener">
+              <img src="./static/images/clevr_compose.jpg?v=final" loading="lazy" width="1300" height="724"
                    alt="Two rows of CLEVR renders. From left to right, each column adds one more position energy (1, 2, 3 and 4 objects), and rings mark the target positions; existing objects stay in place as new ones appear.">
             </a>
           </figure>
@@ -507,7 +515,7 @@
             </div>
           </div>
           <p class="cap table"><b class="tlabel">Out-of-distribution detection on ImageNet 256&times;256</b> (AUROC), per OOD
-            set and mean. <sup>&dagger;</sup>Released EqM checkpoint, with the energy integrated along its training path.</p>
+            set and mean. <sup>&dagger;</sup>The released EqM field, integrated along its noise-to-data path.</p>
         </div>
         <div class="reveal">
           <figure class="card fig">
