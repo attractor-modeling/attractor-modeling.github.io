@@ -19,6 +19,43 @@
   <meta name="citation_publication_date" content="2026/12/31">
   <meta name="citation_pdf_url" content="https://arxiv.org/pdf/2612.50291">
 
+  <!-- Structured data for search engines: the paper, its authors, and its arXiv record. -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "ScholarlyArticle",
+    "headline": "Generative Energy-Based Models via Attractor Modeling",
+    "alternativeHeadline": "Attractor Modeling (AM)",
+    "author": [
+      {
+        "@type": "Person",
+        "name": "William Gao"
+      },
+      {
+        "@type": "Person",
+        "name": "Yilun Du"
+      }
+    ],
+    "datePublished": "2026-12-31",
+    "abstract": "Modern image generators using diffusion or flow matching learn a transport map from noise to data. Energy-based models (EBMs) directly learn a scalar energy function that defines a probability density. However, standard contrastive training of EBMs requires expensive equilibrium sampling and can be unstable. We propose Attractor Modeling (AM), a new formulation to train EBMs through distribution matching. At each iteration, AM samples from the model and uses a distributional objective to reshape the energy along its sampling trajectories. By matching distributions across multiple sampling horizons, AM develops fast sampling at short horizons while forming attractor basins at longer horizons. This yields a simple objective for learning a single energy landscape for image generation from noise. Our approach achieves state-of-the-art generation for EBMs with 1.59 FID on ImageNet 256×256 and supports compositional generation and sample scoring. We further demonstrate strong parameter and data efficiency, with our 8M- and 33M-parameter EBMs achieving 3.54 and 2.81 FID, respectively, outperforming generative models an order of magnitude larger.",
+    "keywords": [
+      "Attractor Modeling",
+      "energy-based models",
+      "EBM",
+      "Langevin dynamics",
+      "distribution matching",
+      "generative modeling",
+      "ImageNet"
+    ],
+    "url": "https://attractor-modeling.github.io/",
+    "sameAs": [
+      "https://arxiv.org/abs/2612.50291"
+    ],
+    "image": "https://attractor-modeling.github.io/static/images/og.jpg",
+    "isAccessibleForFree": true
+  }
+  </script>
+
   <!-- Link previews. og.jpg is a 1200x630 card (title, authors, the Fig. 1 samples), rendered with headless Chrome. -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Attractor Modeling">
@@ -95,7 +132,7 @@
         <div class="split-side">
           <p class="eyebrow"><span>01</span> Overview</p>
           <h2>The sampler is the generator</h2>
-          <p class="tldr">AM trains an energy-based model by matching the samples its own Langevin sampler produces to the
+          <p class="tldr">Attractor Modeling (AM) trains an energy-based model by matching the samples its own Langevin sampler produces to the
             data, at several sampling horizons, and pushing that correction back along each sampling path.</p>
         </div>
         <div class="split-main">
@@ -557,9 +594,12 @@
       <div class="codeblock reveal">
         <div class="codeblock-bar"><span>BibTeX</span><button class="copy" type="button" id="copy-bib">Copy</button></div>
 <pre class="bib" id="bib">@misc{gao2026attractor,
-  title  = {Generative Energy-Based Models via Attractor Modeling},
-  author = {Gao, William and Du, Yilun},
-  year   = {2026}
+  title         = {Generative Energy-Based Models via Attractor Modeling},
+  author        = {Gao, William and Du, Yilun},
+  year          = {2026},
+  eprint        = {2612.50291},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG}
 }</pre>
       </div>
     </div>
