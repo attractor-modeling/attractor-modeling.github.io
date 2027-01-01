@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://attractor-modeling.github.io/sitemap.xml
